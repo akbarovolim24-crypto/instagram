@@ -1,0 +1,97 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const W=1080,H=1920,c=document.getElementById('c'),g=c.getContext('2d');
+const DUR=32, GOLD='#f6c445';
+const rows=[
+ {n:'Синий кит',s:'на глубине',bpm:2,col:'#27d3ff',t0:0,b0:0.5,size:1.0},
+ {n:'Слон',s:'в покое',bpm:30,col:'#a78bfa',t0:6,b0:6.3,size:.82},
+ {n:'Человек',s:'в покое',bpm:70,col:'#ff4d6d',t0:9.5,b0:9.8,size:.66},
+ {n:'Колибри',s:'в полёте',bpm:1200,col:'#3ddc84',t0:13,b0:13.3,size:.5},
+ {n:'Этрусская землеройка',s:'самое маленькое млекопитающее',bpm:1500,col:GOLD,t0:17,b0:17.3,size:.4},
+];
+const caps=[
+ [0,4.5,'Сердце синего кита на глубине\nбьётся 2 раза в минуту','A diving blue whale’s heart beats just twice a minute'],
+ [4.5,6,'Сравни с остальными —\nв реальной скорости','Now compare — in real speed'],
+ [6,9.5,'Слон — 30 ударов в минуту','Elephant — 30 beats per minute'],
+ [9.5,13,'Человек — 70','Human — 70'],
+ [13,17,'Колибри — 1200','Hummingbird — 1,200'],
+ [17,22,'Землеройка — 1500.\nЭто 25 ударов в секунду','Etruscan shrew — 1,500. That’s 25 beats every second'],
+ [22,28,'Маленькое сердце бьётся\nв 750 раз чаще большого','The smallest heart beats 750× faster than the biggest'],
+ [28,32,'За этот ролик сердце кита\nударило всего 2 раза','During this video the whale’s heart beat only twice'],
+];
+const ease=x=>x<0?0:x>1?1:1-Math.pow(1-x,3);
+function rr(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);}
+function heart(x,y,s,col,glow){
+ g.save();g.translate(x,y);g.scale(s,s);
+ g.shadowColor=col;g.shadowBlur=30+90*glow;g.fillStyle=col;
+ g.beginPath();g.moveTo(0,34);
+ g.bezierCurveTo(-70,-10,-44,-62,0,-30);g.bezierCurveTo(44,-62,70,-10,0,34);g.fill();
+ if(glow>0.02){g.globalAlpha=glow;g.fillStyle='#fff';g.fill();}
+ g.restore();
+}
+function sinceBeat(r,t){ if(t<r.b0) return 1e9; const P=60/r.bpm; return (t-r.b0)%P; }
+function beats(r,t){ return t<r.b0?0:Math.floor((t-r.b0)/(60/r.bpm))+1; }
+function wave(r,tau){ if(tau<r.b0-0.2) return 0; const P=60/r.bpm; let d=(tau-r.b0)%P; if(d<0)d+=P; if(d>P/2)d-=P;
+ const wd=Math.min(0.035,P*0.16), s=d/wd; return Math.exp(-s*s)-0.32*Math.exp(-(s-1.7)*(s-1.7))+0.14*Math.exp(-Math.pow((d-Math.min(.22,P*.45))/(wd*2.6),2)); }
+function draw(t){
+ // background
+ g.fillStyle='#04060c';g.fillRect(0,0,W,H);
+ let bg=g.createRadialGradient(W/2,820,50,W/2,820,1100);bg.addColorStop(0,'#0d1626');bg.addColorStop(1,'#04060c');
+ g.fillStyle=bg;g.fillRect(0,0,W,H);
+ const wd=sinceBeat(rows[0],t), boom=Math.exp(-wd/0.9);
+ // whale beat: full-screen pulse
+ if(boom>0.01){let p=g.createRadialGradient(W/2,560,0,W/2,560,300+1500*(1-boom));p.addColorStop(0,'rgba(39,211,255,0)');p.addColorStop(.85,`rgba(39,211,255,${0.22*boom})`);p.addColorStop(1,'rgba(39,211,255,0)');g.fillStyle=p;g.fillRect(0,0,W,H);}
+ g.strokeStyle='rgba(120,160,220,0.05)';g.lineWidth=1;
+ for(let x=60;x<W;x+=80){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();}
+ for(let y=40;y<H;y+=80){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}
+ // header
+ g.textAlign='center';g.textBaseline='middle';
+ const hs=1+0.05*boom;
+ g.save();g.translate(W/2,250);g.scale(hs,hs);
+ const big=t<4.5||t>=28;
+ const txt=t<4.5?'2 УДАРА В МИНУТУ':(t>=28?'КИТ: 2 УДАРА ЗА РОЛИК':'В РЕАЛЬНОЙ СКОРОСТИ');
+ g.font='900 62px Inter';const tw=g.measureText(txt).width+80;
+ g.shadowColor=GOLD;g.shadowBlur=30+50*boom;g.fillStyle=GOLD;rr(-tw/2,-58,tw,116,26);g.fill();
+ g.shadowBlur=0;g.fillStyle='#10131a';g.fillText(txt,0,4);g.restore();
+ g.font='600 34px Inter';g.fillStyle='rgba(255,255,255,.62)';
+ g.fillText('ЧЬЁ СЕРДЦЕ БЬЁТСЯ БЫСТРЕЕ?',W/2,160);
+ // rows
+ const Y0=400,RH=205;
+ rows.forEach((r,i)=>{
+  const a=ease((t-r.t0)/0.6); if(a<=0&&i>0) return; const al=i==0?1:a;
+  const y=Y0+i*RH, d=sinceBeat(r,t), P=60/r.bpm, pulse=Math.exp(-d/Math.min(0.28,P*0.45));
+  g.save();g.globalAlpha=al;g.translate((1-al)*60,0);
+  g.fillStyle='rgba(255,255,255,0.035)';rr(40,y,1000,RH-22,28);g.fill();
+  g.strokeStyle=r.col;g.globalAlpha=al*(0.25+0.6*pulse);g.lineWidth=2.5;rr(40,y,1000,RH-22,28);g.stroke();g.globalAlpha=al;
+  const jig=r.bpm>600?(Math.sin(t*2*Math.PI*r.bpm/60)*3):0;
+  heart(130+jig,y+92,r.size*(1+0.3*pulse)*1.15,r.col,pulse*0.8);
+  g.textAlign='left';g.fillStyle='#fff';g.font='800 42px Inter';g.fillText(r.n,225,y+46);
+  g.font='500 25px Inter';g.fillStyle='rgba(255,255,255,.5)';g.fillText(r.s,225,y+86);
+  g.textAlign='right';g.font='900 76px Inter';g.fillStyle=r.col;g.shadowColor=r.col;g.shadowBlur=18;
+  const num=String(r.bpm);g.fillText(num,1012,y+56);g.shadowBlur=0;
+  g.font='600 22px Inter';g.fillStyle='rgba(255,255,255,.5)';g.fillText('уд/мин',1012,y+104);
+  // counter
+  g.textAlign='right';g.font='700 26px Inter';g.fillStyle='rgba(255,255,255,.8)';
+  g.fillText('ударов: '+beats(r,t).toLocaleString('ru-RU'),1012,y+150);
+  // ECG trace
+  const x0=225,x1=800,yy=y+140,win=2.4;
+  g.beginPath();g.strokeStyle=r.col;g.lineWidth=3.5;g.lineJoin='round';g.shadowColor=r.col;g.shadowBlur=14;
+  for(let x=x0;x<=x1;x+=1.5){const tau=t-(1-(x-x0)/(x1-x0))*win; const v=tau<r.t0?0:wave(r,tau); const py=yy-v*40; x==x0?g.moveTo(x,py):g.lineTo(x,py);}
+  g.stroke();g.shadowBlur=0;
+  g.fillStyle='#fff';g.beginPath();g.arc(x1,yy-wave(r,t)*40,6,0,7);g.fill();
+  g.restore();
+ });
+ // captions
+ const cp=caps.find(c=>t>=c[0]&&t<c[1]);
+ if(cp){const a=Math.min(1,(t-cp[0])/0.25,(cp[1]-t)/0.2);g.save();g.globalAlpha=Math.max(0,a);
+  g.textAlign='center';g.font='800 50px Inter';g.fillStyle='#fff';g.shadowColor='#000';g.shadowBlur=16;
+  const L=cp[2].split('\n');L.forEach((l,k)=>g.fillText(l,W/2,1470+k*62));
+  g.font='600 30px Inter';const ew=g.measureText(cp[3]).width+44;const ey=1470+L.length*62+16;
+  g.shadowBlur=0;g.fillStyle='rgba(0,0,0,.55)';rr(W/2-ew/2,ey-26,ew,52,14);g.fill();
+  g.fillStyle=GOLD;g.fillText(cp[3],W/2,ey+1);g.restore();}
+ // progress
+ g.fillStyle='rgba(255,255,255,.12)';g.fillRect(0,H-6,W,6);
+}
+window.draw=draw;document.fonts.load('900 60px Inter').then(()=>document.fonts.load('500 20px Inter')).then(()=>{draw(0);window.ready=true});
+</script></body></html>
