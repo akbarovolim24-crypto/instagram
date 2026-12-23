@@ -9,7 +9,10 @@ Code-rendered animated reels (9:16, 60 fps).
 - `scene.html` — the animation (HTML canvas, `draw(t)` renders any moment in time)
 - `render.js` — renders frames with Playwright: `node render.js <outdir> 60 <from> <to> 1`
 - `audio.py` — synthesizes the heartbeat soundtrack to `audio.wav`
-- `hearts_real_speed_v1.mp4` — rendered result (32 s, 1080×1920)
+- `hearts_real_speed_v1.mp4` — first render, no voice (32 s, 1080×1920)
+- `voice_RU.mp3` + `mix.sh` — Russian voiceover and the mix script (`./mix.sh voice_RU.mp3 frames out.mp4`)
+- `hearts_real_speed_v2_ru_voice.mp4` — current version with Russian voiceover
+- `caption_RU.txt`, `cover_hearts_RU.jpg` — caption with sources and the cover frame
 
 Build:
 
