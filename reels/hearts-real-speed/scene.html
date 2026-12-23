@@ -2,23 +2,24 @@
 <canvas id="c" width="1080" height="1920"></canvas>
 <script>
 const W=1080,H=1920,c=document.getElementById('c'),g=c.getContext('2d');
-const DUR=32, GOLD='#f6c445';
+const DUR=34, GOLD='#f6c445';
 const rows=[
- {n:'Синий кит',s:'на глубине',bpm:2,col:'#27d3ff',t0:0,b0:0.5,size:1.0},
- {n:'Слон',s:'в покое',bpm:30,col:'#a78bfa',t0:6,b0:6.3,size:.82},
- {n:'Человек',s:'в покое',bpm:70,col:'#ff4d6d',t0:9.5,b0:9.8,size:.66},
- {n:'Колибри',s:'в полёте',bpm:1200,col:'#3ddc84',t0:13,b0:13.3,size:.5},
- {n:'Этрусская землеройка',s:'самое маленькое млекопитающее',bpm:1500,col:GOLD,t0:17,b0:17.3,size:.4},
+ {n:'Синий кит',s:'на глубине · минимум',bpm:2,col:'#27d3ff',t0:0,b0:0.5,size:1.0},
+ {n:'Слон',s:'в покое',bpm:30,col:'#a78bfa',t0:8.1,b0:8.4,size:.82},
+ {n:'Человек',s:'в покое',bpm:70,col:'#ff4d6d',t0:10.5,b0:10.8,size:.66},
+ {n:'Колибри',s:'в полёте',bpm:1200,col:'#3ddc84',t0:12.35,b0:12.6,size:.5},
+ {n:'Этрусская землеройка',s:'максимум · рекорд млекопитающих',bpm:1500,col:GOLD,t0:14.6,b0:14.9,size:.4},
 ];
 const caps=[
- [0,4.5,'Сердце синего кита на глубине\nбьётся 2 раза в минуту','A diving blue whale’s heart beats just twice a minute'],
- [4.5,6,'Сравни с остальными —\nв реальной скорости','Now compare — in real speed'],
- [6,9.5,'Слон — 30 ударов в минуту','Elephant — 30 beats per minute'],
- [9.5,13,'Человек — 70','Human — 70'],
- [13,17,'Колибри — 1200','Hummingbird — 1,200'],
- [17,22,'Землеройка — 1500.\nЭто 25 ударов в секунду','Etruscan shrew — 1,500. That’s 25 beats every second'],
- [22,28,'Маленькое сердце бьётся\nв 750 раз чаще большого','The smallest heart beats 750× faster than the biggest'],
- [28,32,'За этот ролик сердце кита\nударило всего 2 раза','During this video the whale’s heart beat only twice'],
+ [0,4.75,'Сердце синего кита на глубине\nзамедляется до 2 ударов в минуту','A diving blue whale’s heart slows to just 2 beats a minute'],
+ [4.75,8.1,'Сравни с остальными —\nв реальной скорости','Now compare — in real speed'],
+ [8.1,10.5,'Слон — 30 ударов в минуту','Elephant — 30 beats per minute'],
+ [10.5,12.35,'Человек — 70','Human — 70'],
+ [12.35,14.6,'Колибри — 1200','Hummingbird — 1,200'],
+ [14.6,20.2,'Землеройка — до 1500.\nЭто 25 ударов в секунду','Etruscan shrew — up to 1,500. That’s 25 beats every second'],
+ [20.2,26.6,'Маленькое сердце бьётся\nв 750 раз чаще большого','The smallest heart beats 750× faster than the biggest'],
+ [26.6,30.55,'За этот ролик сердце кита\nударило всего 2 раза','During this video the whale’s heart beat only twice'],
+ [30.55,34,'Отправь тому, у кого сейчас\nколотится сердце','Send this to someone whose heart is racing'],
 ];
 const ease=x=>x<0?0:x>1?1:1-Math.pow(1-x,3);
 function rr(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);}
@@ -49,8 +50,8 @@ function draw(t){
  g.textAlign='center';g.textBaseline='middle';
  const hs=1+0.05*boom;
  g.save();g.translate(W/2,250);g.scale(hs,hs);
- const big=t<4.5||t>=28;
- const txt=t<4.5?'2 УДАРА В МИНУТУ':(t>=28?'КИТ: 2 УДАРА ЗА РОЛИК':'В РЕАЛЬНОЙ СКОРОСТИ');
+ const big=t<4.75||t>=26.6;
+ const txt=t<4.75?'ДО 2 УДАРОВ В МИНУТУ':(t>=26.6?'КИТ: 2 УДАРА ЗА РОЛИК':'В РЕАЛЬНОЙ СКОРОСТИ');
  g.font='900 62px Inter';const tw=g.measureText(txt).width+80;
  g.shadowColor=GOLD;g.shadowBlur=30+50*boom;g.fillStyle=GOLD;rr(-tw/2,-58,tw,116,26);g.fill();
  g.shadowBlur=0;g.fillStyle='#10131a';g.fillText(txt,0,4);g.restore();
