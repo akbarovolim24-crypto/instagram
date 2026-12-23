@@ -1,0 +1,23 @@
+{
+  "enabledPlugins": {
+    "us-stock-signal-analyst@synced": false,
+    "superme@synced": false,
+    "small-business@synced": false,
+    "pdf-viewer@synced": false,
+    "operations@synced": false,
+    "human-resources@synced": false,
+    "design@synced": false,
+    "engineering@synced": false,
+    "bio-research@synced": false,
+    "sales@synced": false,
+    "legal@synced": false,
+    "product-management@synced": false,
+    "productivity@synced": false,
+    "marketing@synced": false,
+    "finance@synced": false,
+    "enterprise-search@synced": false,
+    "data@synced": false,
+    "customer-support@synced": false,
+    "cowork-plugin-management@synced": false
+  }
+}
