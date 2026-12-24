@@ -6,11 +6,11 @@ const W=1080,H=1920,c=document.getElementById('c'),g=c.getContext('2d');
 const FPS=30, SEG=4.9, CLIP=3.36, NF=101, FIN=SEG*5, DUR=34.5, BG='#05080f', GOLD='#f6c445';
 // crop: [cx,cy,r] of the assembled heart in the clip's last frame (1080x1920 px)
 const rows=[
- {k:'whale',n:'Синий кит',s:'на глубине',bpm:2,col:'#27d3ff',crop:[540,900,430]},
+ {k:'whale',n:'Синий кит',s:'на глубине · минимум',bpm:2,col:'#27d3ff',crop:[540,900,430]},
  {k:'elephant',n:'Слон',s:'в покое',bpm:30,col:'#a78bfa',crop:[540,900,430]},
  {k:'human',n:'Человек',s:'в покое',bpm:70,col:'#ff4d6d',crop:[540,900,430]},
  {k:'hummingbird',n:'Колибри',s:'в полёте',bpm:1200,col:'#3ddc84',crop:[540,900,430]},
- {k:'shrew',n:'Землеройка',s:'самое маленькое млекопитающее',bpm:1500,col:GOLD,crop:[540,900,430]},
+ {k:'shrew',n:'Землеройка',s:'максимум · рекорд млекопитающих',bpm:1500,col:GOLD,crop:[540,900,430]},
 ];
 if(window.CROPS) rows.forEach(r=>{ if(CROPS[r.k]) r.crop=CROPS[r.k]; });
 rows.forEach((r,i)=>{ r.t0=i*SEG; r.b0=r.t0+CLIP+0.05; });
