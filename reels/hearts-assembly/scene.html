@@ -1,0 +1,115 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// "Hearts assemble" reel: AI-generated assembly clips + code-driven row, real-tempo pulse and numbers.
+const W=1080,H=1920,c=document.getElementById('c'),g=c.getContext('2d');
+const FPS=30, SEG=4.9, CLIP=3.36, NF=101, FIN=SEG*5, DUR=38.6, BG='#05080f', GOLD='#f6c445';
+// crop: [cx,cy,r] of the assembled heart in the clip's last frame (1080x1920 px)
+const rows=[
+ {k:'whale',n:'Синий кит',s:'на глубине · минимум',bpm:2,col:'#27d3ff',crop:[540,900,430]},
+ {k:'elephant',n:'Слон',s:'в покое',bpm:30,col:'#a78bfa',crop:[540,900,430]},
+ {k:'human',n:'Человек',s:'в покое',bpm:70,col:'#ff4d6d',crop:[540,900,430]},
+ {k:'hummingbird',n:'Колибри',s:'в полёте',bpm:1200,col:'#3ddc84',crop:[540,900,430]},
+ {k:'shrew',n:'Землеройка',s:'максимум · рекорд млекопитающих',bpm:1500,col:GOLD,crop:[540,900,430]},
+];
+if(window.CROPS) rows.forEach(r=>{ if(CROPS[r.k]) r.crop=CROPS[r.k]; });
+rows.forEach((r,i)=>{ r.t0=i*SEG; r.b0=r.t0+CLIP+0.05; });
+const ease=x=>x<0?0:x>1?1:1-Math.pow(1-x,3);
+const eio=x=>x<0?0:x>1?1:(x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2);
+const lerp=(a,b,k)=>a+(b-a)*k;
+const cache={};
+function img(src){ if(cache[src]) return cache[src]; return cache[src]=new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(new Error('missing '+src));im.src=src;}); }
+const fpath=(k,i)=>`src/${k}/f${String(i).padStart(4,'0')}.jpg`;
+let cur={src:null,im:null};
+async function frame(k,i){ const s=fpath(k,i); if(cur.src!==s){ cur={src:s,im:await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(new Error('missing '+s));im.src=s;})}; } return cur.im; }
+function sinceBeat(r,t){ if(t<r.b0) return 1e9; const P=60/r.bpm; return (t-r.b0)%P; }
+function beats(r,t){ return t<r.b0?0:Math.floor((t-r.b0)/(60/r.bpm)+1e-6)+1; }
+function pulse(r,t){ const d=sinceBeat(r,t), P=60/r.bpm; return Math.exp(-d/Math.min(0.28,P*0.45)); }
+// column slot (while clips play) and table slot (finale)
+const colPos=i=>({x:104,y:330+i*196,r:66});
+const tabPos=i=>({x:170,y:500+i*226,r:92});
+function thumb(r,last,x,y,rad,t,alpha){
+ const p=pulse(r,t), jig=r.bpm>600&&t>=r.b0?Math.sin(t*2*Math.PI*r.bpm/60)*rad*0.02:0;
+ const R=rad*(1+0.10*p), [cx,cy,cr]=r.crop;
+ g.save(); g.globalAlpha=alpha;
+ g.shadowColor=r.col; g.shadowBlur=18+50*p; g.strokeStyle=r.col; g.lineWidth=3+3*p;
+ g.beginPath(); g.arc(x+jig,y,R+6,0,7); g.stroke(); g.shadowBlur=0;
+ g.beginPath(); g.arc(x+jig,y,R,0,7); g.clip();
+ g.fillStyle=BG; g.fillRect(x-R-8,y-R-8,2*R+16,2*R+16);
+ g.drawImage(last,cx-cr,cy-cr,2*cr,2*cr,x+jig-R,y-R,2*R,2*R);
+ if(p>0.05){ g.globalAlpha=alpha*0.18*p; g.fillStyle='#fff'; g.fillRect(x-R-8,y-R-8,2*R+16,2*R+16); }
+ g.restore();
+}
+// English subtitles for the Russian voiceover: [from, to, text]
+const SUBS=[[0.3,2.1,'Whose heart beats faster?'],[2.15,5.4,'A blue whale in a deep dive: 2 beats a minute.'],[6.9,9.0,'An elephant at rest: 30.'],
+ [11.8,13.8,'A human: about 70.'],[16.7,19.3,'A hummingbird in flight: 1,200.'],[21.1,23.9,'And the Etruscan shrew: 1,500.'],[23.9,26.3,"That's 25 beats every second."],
+ [26.5,31.7,'The smallest heart beats 750 times faster than the biggest.'],[31.75,35.3,"During this reel, the whale's heart beat just twice."],[35.4,38.4,'Send this to someone whose heart is racing right now.']];
+function subtitle(t,fin){
+ for(const [a,b,txt] of SUBS){ if(t<a||t>=b) continue;
+  const k=Math.min(1,(t-a)/0.15,(b-t)/0.15); g.save(); g.font='600 40px Inter'; g.textAlign='center';
+  const ws=txt.split(' '), ls=['']; for(const w of ws){ const c=ls[ls.length-1]; if(c&&g.measureText(c+' '+w).width>860) ls.push(w); else ls[ls.length-1]=c?c+' '+w:w; }
+  const yb=1340-(ls.length-1)*52, y0=yb+(1612-yb)*fin, wd=Math.max(...ls.map(l=>g.measureText(l).width))+56, h=ls.length*52+24;
+  g.globalAlpha=k*0.62*(1-fin); g.fillStyle='#000'; g.beginPath(); g.roundRect(W/2-wd/2,y0-46,wd,h,18); g.fill();
+  g.globalAlpha=k; g.fillStyle='#fff'; g.shadowColor='#000'; g.shadowBlur=12; ls.forEach((l,j)=>g.fillText(l,W/2,y0+j*52)); g.restore(); }
+}
+function label(txt,x,y,font,col,align,a,blur,bc){ g.save(); g.globalAlpha=a; g.font=font; g.textAlign=align||'left'; g.fillStyle=col; if(blur){g.shadowColor=bc||col;g.shadowBlur=blur;} g.fillText(txt,x,y); g.restore(); }
+// clip stage: clip drawn slightly reduced and anchored to the top, edges feathered into the background
+const SX=75,SY=0,SW=930,SH=1653;
+function stage(im,a,zoom){
+ g.save(); g.globalAlpha=a; const z=zoom||1, w=SW*z,h=SH*z; g.drawImage(im,SX-(w-SW)/2,SY-(h-SH)*0.45,w,h); g.restore();
+ let gr=g.createLinearGradient(0,SH-260,0,SH+4); gr.addColorStop(0,'rgba(5,8,15,0)'); gr.addColorStop(1,BG); g.fillStyle=gr; g.fillRect(0,SH-260,W,270);
+ gr=g.createLinearGradient(SX-2,0,SX+150,0); gr.addColorStop(0,BG); gr.addColorStop(1,'rgba(5,8,15,0)'); g.fillStyle=gr; g.fillRect(0,0,SX+150,SH);
+ gr=g.createLinearGradient(SX+SW+2,0,SX+SW-150,0); gr.addColorStop(0,BG); gr.addColorStop(1,'rgba(5,8,15,0)'); g.fillStyle=gr; g.fillRect(SX+SW-150,0,W-(SX+SW-150),SH);
+}
+async function draw(t){
+ g.fillStyle=BG; g.fillRect(0,0,W,H);
+ const lasts=await Promise.all(rows.map(r=>img(fpath(r.k,NF))));
+ const fin=eio((t-FIN)/0.9);            // 0 → clips phase, 1 → finale table
+ const ci=Math.min(4,Math.floor(t/SEG));
+ if(t<FIN+0.9){
+  const r=rows[ci], lt=t-r.t0;
+  if(t<FIN){
+   const fi=Math.max(1,Math.min(NF,Math.floor(lt/CLIP*NF)+1));
+   const im=lt<CLIP?await frame(r.k,fi):lasts[ci];
+   const fly=eio((lt-(SEG-0.6))/0.6);   // shrink toward the column slot
+   const p=lt>=CLIP?pulse(r,t):0;
+   const a=(1-fly)*Math.min(1,lt/0.25);
+   if(a>0.01) stage(im,a,1+0.035*p);
+   // name + tempo, bottom safe area
+   const ta=Math.min(1,lt/0.4)*(1-fly);
+   label(r.n,W/2,1432,'800 64px Inter','#fff','center',ta,24,'#000');
+   label(r.s,W/2,1484,'500 30px Inter','rgba(255,255,255,.6)','center',ta);
+   if(lt>=CLIP){ const k=ease((lt-CLIP)/0.5), num=Math.round(r.bpm*k);
+    label(String(num),W/2-14,1610,'900 120px Inter',r.col,'right',(1-fly)*k,40);
+    label('ударов',W/2+10,1566,'600 34px Inter','rgba(255,255,255,.85)','left',(1-fly)*k);
+    label('в минуту',W/2+10,1608,'600 34px Inter','rgba(255,255,255,.85)','left',(1-fly)*k); }
+   // flying thumbnail
+   if(fly>0){ const s=colPos(ci), [cx,cy,cr]=r.crop, sx=SX+cx/1080*SW, sy=SY+cy/1920*SH, sr=cr/1080*SW;
+    thumb(r,lasts[ci],lerp(sx,s.x,fly),lerp(sy,s.y,fly),lerp(sr,s.r,fly),t,1); }
+  }
+ }
+ // collected hearts: column during clips, table in the finale
+ rows.forEach((r,i)=>{
+  if(t<r.t0+SEG) return;
+  const a=colPos(i), b=tabPos(i), x=lerp(a.x,b.x,fin), y=lerp(a.y,b.y,fin), rad=lerp(a.r,b.r,fin);
+  thumb(r,lasts[i],x,y,rad,t,1);
+  if(fin<1){ label(String(r.bpm),a.x,a.y+a.r+40,'800 30px Inter',r.col,'center',1-fin,10); }
+  if(fin>0){
+   const p=pulse(r,t);
+   label(r.n,300,y-14,'700 '+(r.n.length>12?40:48)+'px Inter','#fff','left',fin);
+   label(r.s,300,y+30,'500 25px Inter','rgba(255,255,255,.55)','left',fin);
+   label('ударов: '+beats(r,t).toLocaleString('ru-RU'),300,y+72,'600 25px Inter',r.col,'left',fin*0.9);
+   label(String(r.bpm),1010,y+18,'900 '+(76+10*p)+'px Inter',r.col,'right',fin,20+40*p);
+   label('уд/мин',1010,y+58,'600 22px Inter','rgba(255,255,255,.5)','right',fin);
+  }
+ });
+ if(fin>0){
+  label('Чьё сердце',W/2,262,'800 66px Inter','#fff','center',fin);
+  label('бьётся быстрее?',W/2,338,'800 66px Inter','#ff4d6d','center',fin,30);
+ }
+ subtitle(t,fin);
+ // fade in/out
+ const f=Math.min(1,t/0.3,(DUR-t)/0.4); if(f<1){ g.fillStyle=`rgba(0,0,0,${1-Math.max(0,f)})`; g.fillRect(0,0,W,H); }
+}
+window.ready=true;
+</script></body></html>
