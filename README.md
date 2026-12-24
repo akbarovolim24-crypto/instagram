@@ -22,7 +22,7 @@ ffmpeg -framerate 60 -i frames/f%05d.jpg -i audio.wav -c:v libx264 -crf 17 -pix_
 
 ## reels/hearts-assembly
 
-"Whose heart beats faster?" — five photoreal hearts assemble from an exploded view, slide into a side column and beat at their real tempo (34.5 s, 1080×1920, 30 fps).
+"Whose heart beats faster?" — five photoreal hearts assemble from an exploded view, slide into a side column and beat at their real tempo (38.6 s, 1080×1920, 30 fps, Russian voiceover, English subtitles).
 
 - `clips/` — 5-second assembly clips (image-to-video from an exploded-view still, one per heart)
 - `scene.html` — the composite: clip stage, flying thumbnails, real-tempo pulse, numbers, final table
@@ -32,7 +32,7 @@ ffmpeg -framerate 60 -i frames/f%05d.jpg -i audio.wav -c:v libx264 -crf 17 -pix_
 
 ## reels/antibiotic-vs-bacteria
 
-An antibiotic capsule assembles from an exploded view, then its molecules break bacterial cell walls (9.7 s, 1080×1920, 30 fps, no on-screen text).
+An antibiotic capsule assembles from an exploded view, then its molecules break bacterial cell walls (9.7 s, 1080×1920, 30 fps, Russian voiceover, English subtitles).
 
 - `clips/` — the two 5-second AI-generated clips
 - `audio.py` — synthesized soundtrack

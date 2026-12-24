@@ -1,6 +1,6 @@
 # Synthesizes the soundtrack: assembly whoosh + lock impact per heart, then each heart beating at its real tempo.
 import numpy as np, wave
-sr=44100; D=34.5; SEG=4.9; CLIP=3.36; N=int(sr*D); a=np.zeros(N); rng=np.random.default_rng(7)
+sr=44100; D=38.6; SEG=4.9; CLIP=3.36; N=int(sr*D); a=np.zeros(N); rng=np.random.default_rng(7)
 def add(t0,s,amp=1.0):
     i=int(t0*sr); e=min(N,i+len(s))
     if 0<=i<N: a[i:e]+=amp*s[:e-i]
