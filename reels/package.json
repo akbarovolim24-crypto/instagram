@@ -1,0 +1,1 @@
+{"name":"desmond-reels","private":true,"dependencies":{"three":"*","world-atlas":"*","topojson-client":"*","d3-geo":"*","three-globe":"*","d3-celestial":"*"}}
