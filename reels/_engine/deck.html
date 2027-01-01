@@ -1,0 +1,53 @@
+<!doctype html><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}body{background:#000;font-family:"Inter Display","Inter";color:#F4F1EA}
+.s{position:relative;width:1080px;overflow:hidden;background:#0B1A2E;height:1350px}.story{height:1920px}
+.bg{position:absolute;inset:0;background-size:1080px auto;background-repeat:no-repeat}
+.sh{position:absolute;inset:0}.t{position:absolute;left:84px;right:84px}
+h1{font-weight:800;font-size:88px;line-height:1.06;letter-spacing:-1.6px;text-wrap:balance}h1.xl{font-size:104px}h1.big{font-size:250px;line-height:1;color:#E8B04A;letter-spacing:-8px;white-space:nowrap}
+p{font-size:43px;line-height:1.36;font-weight:500;margin-top:30px;color:#DDE3EA;text-wrap:pretty}p b{color:#E8B04A;font-weight:700}
+.o{margin-top:52px;display:grid;gap:20px}.o div{display:flex;align-items:center;gap:30px;font-size:50px;font-weight:600;padding:25px 34px;border:2px solid rgba(244,241,234,.34);border-radius:16px;background:rgba(6,12,24,.62)}.o i{font-style:normal;color:#E8B04A;font-weight:800;width:44px}
+.src{font-size:27px;line-height:1.45;color:#A9B6C6;margin-top:44px;overflow-wrap:anywhere}
+.bar{display:grid;grid-template-columns:170px 1fr 170px;align-items:center;gap:22px;font-size:42px;font-weight:600;margin-top:30px}.bar u{display:block;height:40px;border-radius:6px;background:#5E7388}.bar.h u{background:#E8B04A}.bar.h{color:#E8B04A}.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+</style><body></body><script>
+const B='/_stills/';
+const top_='linear-gradient(180deg,rgba(5,11,24,.94) 0%,rgba(5,11,24,.82) 34%,rgba(5,11,24,.1) 62%,rgba(5,11,24,0) 100%)',bot='linear-gradient(0deg,rgba(5,11,24,.97) 0%,rgba(5,11,24,.88) 34%,rgba(5,11,24,.12) 58%,rgba(5,11,24,0) 100%)',dim='linear-gradient(rgba(5,11,24,.84),rgba(5,11,24,.84))';
+const q=(h,a)=>`<h1>${h}</h1><div class=o>${a.map((x,i)=>`<div><i>${'АБВГ'[i]}</i>${x}</div>`).join('')}</div>`;
+const bar=(n,p)=>`<div class="bar ${n==23?'h':''}"><span>${n}</span><u style="width:${p}%"></u><span>${String(p).replace('.',',')} %</span></div>`;
+const full='linear-gradient(rgba(5,11,24,.8),rgba(5,11,24,.66))',ask='<p style="margin-top:44px">Ответь на сторис <b>буквой</b></p>',say='<p style="margin-top:44px"><b>Ответь на эту сторис</b></p>';
+// [name, image, image offset y, shade, text position, html, story?]
+const D=[
+['antipodes_1','a/t2.3',-130,bot,'bottom:90px','<h1 class=xl>Прокопать Землю насквозь. Где вынырнешь?</h1><p>Из Москвы, Ташкента, Астаны и из твоего города</p>'],
+['antipodes_2','a/t0.8',-250,dim,'top:150px',q('Из какого города выйдешь на сушу?',['Москва','Ташкент','Астана','Мадрид'])+'<p>Ответ — на следующем слайде</p>'],
+['antipodes_3','al/t9.1',-330,bot,'bottom:84px','<h1>Только из Мадрида</h1><p>Он окажется в Новой Зеландии. Москва, Ташкент и Астана — посреди Тихого океана. Напротив <b>всего Казахстана и Средней Азии</b> — вода.</p>'],
+['antipodes_4','a/t6.2',-200,dim,'top:330px','<h1 class=big>≈ 15 %</h1><p style="font-size:52px">Примерно столько суши лежит напротив другой суши. Напротив остальной — океан.</p>'],
+['antipodes_5','al/t13.4',-330,bot,'bottom:84px','<h1>Исключение — Улан-Удэ</h1><p>С обратной стороны Земли — Чили. До города Пуэрто-Наталес от точки выхода всего <b>около 13 км</b>.</p>'],
+['antipodes_6','a/t2.3',-130,bot,'bottom:84px','<h1>Падать насквозь — 38 минут</h1><p>Так показал расчёт физика Александра Клотца для тоннеля через центр Земли: без воздуха и без учёта вращения.</p>'],
+['antipodes_7','a/t6.2',-200,dim,'top:130px','<h1>Найди свою точку</h1><p>1. Широта остаётся той же, но север меняется на юг.</p><p>2. Из 180 вычти долготу. Восток меняется на запад.</p><p style="margin-top:64px">Пример — Алматы<br>43,2° с. ш., 76,9° в. д.</p><p><b>43,2° ю. ш., 103,1° з. д.</b><br>Это Тихий океан.</p>'],
+['antipodes_8','a/t0.8',-250,dim,'top:190px','<h1>А куда выйдешь ты?</h1><p>Напиши свой город в комментариях — посчитаем точку.</p><p><b>Сохрани, чтобы не забыть.</b></p><div class=src>Источники: Natural Earth (береговая линия, расчёт антиподов) · en.wikipedia.org/wiki/Antipodes · geodatos.net/en/antipodes · A. Klotz, The Gravity Tunnel in a Non-Uniform Earth, arxiv.org/abs/1308.1342<br>Фото Земли: NASA Blue Marble. Разрез — схема.</div>'],
+['squads_1','s/t10.2',-380,bot,'bottom:90px','<h1 class=xl>Совпадение в каждой второй сборной</h1><p>Чемпионат мира 2014 года: у двух игроков — один день рождения</p>'],
+['squads_2','s/t1.2',-430,dim,'top:120px',q('Сколько нужно людей, чтобы шанс совпадения превысил 50 %?',['183','100','57','23'])],
+['squads_3','s/t21.3',-300,dim,'top:360px','<h1 class=big>23</h1><p style="font-size:54px">При 23 людях шанс уже <b>50,7 %</b>. Столько игроков в 2014 году было в заявке каждой сборной.</p>'],
+['squads_4','s/t16.2',-520,bot,'bottom:84px','<h1>Секрет в парах</h1><p>Сравнивают не тебя с остальными, а каждого с каждым. 23 × 22 ÷ 2 = <b>253 пары</b>. Это 253 попытки совпасть.</p>'],
+['squads_5','s/t1.2',-430,'linear-gradient(rgba(5,11,24,.93),rgba(5,11,24,.93))','top:130px','<h1>Как растёт шанс</h1><p style="margin-bottom:56px">Людей в компании и вероятность, что хотя бы у двоих совпадёт день рождения</p>'+[[10,11.7],[23,50.7],[30,70.6],[40,89.1],[50,97.0],[70,99.9]].map(x=>bar(...x)).join('').replace('97 %','97,0 %')],
+['squads_6','s/t4.4',-430,dim,'top:170px','<h1>А если искать совпадение именно с тобой?</h1><p>Среди 22 других людей шанс всего <b>5,9 %</b>.</p><p>Чтобы он превысил половину, нужны <b>253 человека</b>. Поэтому интуиция и ошибается: мы думаем о себе, а считать надо пары.</p>'],
+['squads_7','s/t24',-430,dim,'top:170px','<h1>Проверь на своём чате</h1><p>Отправь туда, где больше 23 человек. Пусть каждый напишет день и месяц.</p><p><b>Сохрани, чтобы не забыть.</b></p><div class=src>Источники: en.wikipedia.org/wiki/Birthday_problem · math.hmc.edu/funfacts (Birthday Problem) · tribune.com.pk/story/722866/the-birthday-paradox (подсчёт по заявкам ЧМ-2014: 16 сборных из 32)<br>В расчёте 365 дней, все дни равновероятны. Расстановка игроков и сборных на картинках условная.</div>'],
+['diomede_1','d/t1.9',-440,bot,'bottom:90px','<h1 class=xl>С этого острова видно вчерашний день</h1><p>И это не метафора</p>'],
+['diomede_2','dl/t16',-545,bot,'bottom:84px','<h1>3,8 км и 21 час</h1><p>Слева — остров Ратманова, Россия. Справа — остров Крузенштерна, США. Между ними проходит линия перемены дат.</p>'],
+['diomede_3','d/t5.5',-400,dim,'top:130px',q('На Ратманова воскресенье, полдень. А на Крузенштерна?',['воскресенье, 9:00','суббота, 15:00','понедельник, 9:00'])+'<p>Ответ — на следующем слайде</p>'],
+['diomede_4','d/t13',-300,bot,'bottom:84px','<h1>Суббота, 15:00</h1><p>Ратманова живёт по времени Чукотки, UTC+12. Крузенштерна — по времени Аляски, UTC−9. Летом Аляска переводит часы, и разница становится <b>20 часов</b>.</p>'],
+['diomede_5','d/t5.5',-400,dim,'top:190px','<h1>Но день совпадает — на три часа</h1><p>Зимой, когда на Ратманова 21:00, на Крузенштерна начинается та же дата.</p><p>До полуночи на обоих островах <b>один и тот же день</b>. Потом Ратманова снова уходит вперёд.</p>'],
+['diomede_6','d/t11.5',-420,bot,'bottom:84px','<h1>Кто там живёт</h1><p>На Крузенштерна — посёлок Дайомид, <b>83 жителя</b> по переписи 2020 года. На Ратманова постоянного населения нет.</p>'],
+['diomede_7','d/t17',-430,dim,'top:170px','<h1>Куда бы ты отправился: во вчера или в завтра?</h1><p>Ответь в комментариях одним словом.</p><p><b>Сохрани, чтобы не забыть.</b></p><div class=src>Источники: en.wikipedia.org/wiki/Diomede_Islands · arcticportal.org (Diomede Islands) · en.wikipedia.org/wiki/Diomede,_Alaska<br>Рельеф: открытые данные высот Terrain Tiles (AWS), высоты увеличены. Снег, скалы и лёд — компьютерная визуализация.</div>'],
+['story_01_quiz','a/t2.3',60,full,'top:330px',q('Прокопал Землю насквозь из Москвы. Где вынырнешь?',['Китай','Тихий океан','Австралия','Чили'])+ask,1],
+['story_02_answer','al/t8.9',60,top_,'top:290px','<h1>В Тихом океане</h1><p>Как и из Ташкента, Астаны и Новосибирска</p>',1],
+['story_03_question','a/t0.8',120,top_,'top:290px','<h1>Напиши свой город — найдём точку с обратной стороны Земли</h1>'+say,1],
+['story_04_quiz','s/t1.2',0,full,'top:330px',q('Сколько людей нужно, чтобы шанс общего дня рождения превысил 50 %?',['183','100','57','23'])+ask,1],
+['story_05_answer','s/t16.2',160,top_,'top:290px','<h1>Всего 23</h1><p>253 пары и шанс 50,7 %</p>',1],
+['story_06_poll','d/t1.9',0,full,'top:330px',q('Куда отправишься?',['В завтра, на остров слева','Во вчера, на остров справа'])+ask,1],
+['story_07_quiz','d/t5.5',0,full,'top:330px',q('Здесь воскресенье, полдень. Какой день на острове в 4 км отсюда?',['Суббота','Воскресенье','Понедельник'])+ask,1],
+['story_08_quiz','d/t17',0,full,'top:330px',q('Сколько часов разницы зимой между островами в 3,8 км друг от друга?',['3','12','21','24'])+ask,1],
+['story_09_question','a/t6.2',0,top_,'top:290px','<h1>Какую тему разобрать следующей?</h1>'+say,1]];
+window.names=D.map(d=>d[0]);
+document.body.innerHTML=D.map(([n,im,y,sh,pos,h,st])=>{h=h.replace(/ — /g,'\u00a0— ').replace(/(\d) (км|%|жителя|человек|пары|минут|час)/g,'$1\u00a0$2').replace(/ (на|в|во|из|с|и|А на) /g,' $1\u00a0');const dl=n=='story_06_poll';const img=dl?'d/t17':im;return `<div class="s ${st?'story':''}" id="${n}"><div class=bg style="background-image:url(${B+img}.jpg);background-position:0 ${y}px"></div><div class=sh style="background:${sh}"></div><div class=t style="${pos}">${h}</div></div>`}).join('');
+document.fonts.ready.then(()=>window.ready=1);
+</script>

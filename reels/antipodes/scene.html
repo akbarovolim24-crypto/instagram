@@ -1,0 +1,84 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#000}canvas{display:block}</style>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="/_engine/common.js"></script><script src="/node_modules/topojson-client/dist/topojson-client.min.js"></script>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three';
+window.DUR=16.8;
+const g=document.getElementById('c').getContext('2d'),D=Math.PI/180;
+const ll=(la,lo)=>new T.Vector3(Math.cos(la*D)*Math.cos(lo*D),Math.sin(la*D),-Math.cos(la*D)*Math.sin(lo*D));
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H);R.localClippingEnabled=true;
+const S=new T.Scene(),cam=new T.PerspectiveCamera(35,W/H,.01,100);
+const M=ll(55.7558,37.6173),Y=new T.Vector3(0,1,0),n=new T.Vector3().crossVectors(M,Y).normalize();
+const tex=await new T.TextureLoader().loadAsync('/node_modules/three-globe/example/img/earth-blue-marble.jpg');tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
+const bump=await new T.TextureLoader().loadAsync('/node_modules/three-globe/example/img/earth-topology.png');
+const plane=new T.Plane(n.clone().negate(),1.1);
+const earth=new T.Mesh(new T.SphereGeometry(1,160,100),new T.MeshPhongMaterial({map:tex,bumpMap:bump,bumpScale:2.5,shininess:12,specular:0x223344,clippingPlanes:[plane]}));S.add(earth);
+S.add(new T.AmbientLight(0xffffff,1.5));const sun=new T.DirectionalLight(0xffffff,2.6);S.add(sun);
+const atm=new T.Mesh(new T.SphereGeometry(1.14,96,64),new T.ShaderMaterial({transparent:true,side:T.BackSide,depthWrite:false,blending:T.AdditiveBlending,
+ vertexShader:'varying vec3 n;varying vec3 v;void main(){n=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);v=normalize(p.xyz);gl_Position=projectionMatrix*p;}',
+ fragmentShader:'varying vec3 n;varying vec3 v;void main(){float d=max(dot(n,v),0.);gl_FragColor=vec4(.3,.62,1.,1.)*pow(d,2.2)*3.2;}'}));S.add(atm);
+// cross-section: inner core 1221 km, outer core 3480 km
+const sc=document.createElement('canvas');sc.width=sc.height=1400;{const q=sc.getContext('2d'),r=700;const G=q.createRadialGradient(r,r,0,r,r,r);
+ [[0,'#fffbe0'],[.185,'#ffe89a'],[.195,'#ffc04a'],[.535,'#f07a1c'],[.55,'#b5341a'],[.85,'#6d1d18'],[.955,'#4b1715'],[.975,'#2b1512'],[1,'#3b2a20']].forEach(s=>G.addColorStop(...s));
+ q.fillStyle=G;q.beginPath();q.arc(r,r,r,0,7);q.fill();}
+const sp=document.createElement('canvas');sp.width=sp.height=1024;{const q=sp.getContext('2d');q.fillStyle='#808080';q.fillRect(0,0,1024,1024);let s=9;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<5200;i++){q.fillStyle=rnd()>.5?'rgba(255,255,255,.06)':'rgba(0,0,0,.07)';q.beginPath();q.arc(rnd()*1024,rnd()*1024,2+rnd()*20,0,7);q.fill()}}const spt=new T.CanvasTexture(sp);
+const sct=new T.CanvasTexture(sc);sct.colorSpace=T.SRGBColorSpace;sct.anisotropy=8;
+const disc=new T.Mesh(new T.CircleGeometry(.999,160),new T.ShaderMaterial({uniforms:{m:{value:sct},q:{value:spt},c:{value:0},s:{value:1}},vertexShader:'varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D m,q;uniform float c,s;varying vec2 v;void main(){float r=sqrt(c*c+dot(v,v)*s*s);vec2 d=normalize(v+1e-6);gl_FragColor=texture2D(m,.5+.499*d*r);gl_FragColor.rgb*=.55+.9*texture2D(q,.5+.499*v*s).r;\n#include <colorspace_fragment>\n}'}));disc.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),n);S.add(disc);
+{const p=[],c=[];let s=11;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<2600;i++){const u=rnd()*2-1,a=rnd()*6.283,k=Math.sqrt(1-u*u),b=.25+.75*rnd()**4;p.push(40*k*Math.cos(a),40*u,40*k*Math.sin(a));c.push(b,b,b*1.05)}
+ const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(p,3));G.setAttribute('color',new T.Float32BufferAttribute(c,3));S.add(new T.Points(G,new T.PointsMaterial({size:2.6,sizeAttenuation:false,vertexColors:true})))}
+const w1=await(await fetch('/node_modules/world-atlas/countries-110m.json')).json();
+const wd=await(await fetch('/node_modules/world-atlas/countries-50m.json')).json(),F=topojson.feature(wd,wd.objects.countries).features;
+const rings=(nm,anti)=>F.filter(f=>nm.includes(f.properties.name)).flatMap(f=>(f.geometry.type=='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates).map(p=>p[0])).filter(r=>r.length>25)
+ .map(r=>r.map(([lo,la])=>{const v=ll(la,lo);return anti?v.negate():v}));
+const ghost=[[rings(['Russia'],1),'#ffffff'],[rings(['Kazakhstan'],1),GOLD],[rings(['Uzbekistan'],1),'#4fd1ff'],[rings(['Turkmenistan','Tajikistan','Kyrgyzstan'],1),'#bcd']];
+const land=topojson.feature(w1,w1.objects.countries).features.filter(f=>['Chile','Argentina'].includes(f.properties.name)).flatMap(f=>(f.geometry.type=='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates).map(p=>p[0].map(([lo,la])=>ll(la,lo))));
+// camera keys: t, direction, up, distance
+const K=[[0,n.clone().addScaledVector(M,.95),M,6.3],[1.1,n.clone().addScaledVector(M,.34).addScaledVector(Y,.0),M,6.1],[4.1,n.clone().addScaledVector(M,-.3),M,5.9],[5.5,ll(-50,-138),Y,4.6],[6.8,ll(-48,-132),Y,4.4],[7.5,ll(-46,-108),Y,4.1],[10.3,ll(-46,-100),Y,3.9],[11.5,ll(-48,-76),Y,2.75],[13.8,ll(-49,-74),Y,2.45],[16.8,n.clone().addScaledVector(M,.95),M,6.3]].map(k=>[k[0],k[1].clone().normalize(),k[2].clone(),k[3]]);
+const slerp=(a,b,k)=>{const w=Math.acos(cl(a.dot(b),-1,1));if(w<1e-4)return a.clone();return a.clone().multiplyScalar(Math.sin((1-k)*w)/Math.sin(w)).addScaledVector(b,Math.sin(k*w)/Math.sin(w))};
+const PR=v=>{const p=v.clone().project(cam);return[(p.x+1)*W/2,(1-p.y)*H/2]};
+const vis=p=>p.dot(cam.position)>1.002;
+function path(r){let on=false;for(const p of r){if(vis(p)){const q=PR(p);on?g.lineTo(...q):g.moveTo(...q);on=true}else on=false}}
+function glow(x,y,r,c,a=1){g.save();g.globalAlpha*=a;g.globalCompositeOperation='lighter';const G=g.createRadialGradient(x,y,0,x,y,r);G.addColorStop(0,'#fff');G.addColorStop(.18,c);G.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=G;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.restore()}
+function rip(p,t,c,mx=.3){const a=new T.Vector3().crossVectors(p,Y).normalize(),b=new T.Vector3().crossVectors(p,a);if(!vis(p))return;for(let i=0;i<3;i++){const k=((t*.75+i/3)%1);g.save();g.globalAlpha*=(1-k)*.9;g.strokeStyle=c;g.lineWidth=5*(1-k)+1;g.beginPath();
+ for(let j=0;j<=60;j++){const th=j/60*6.2832,q=PR(p.clone().multiplyScalar(Math.cos(k*mx)).addScaledVector(a,Math.sin(k*mx)*Math.cos(th)).addScaledVector(b,Math.sin(k*mx)*Math.sin(th)));j?g.lineTo(...q):g.moveTo(...q)}g.stroke();g.restore()}}
+const pts=[['Ташкент',41.2995,69.2401,7.08,'#4fd1ff',1],['Астана',51.1694,71.4491,7.84,GOLD,-1],['Новосибирск',55.0084,82.9357,8.44,'#fff',1]].map(p=>[...p,ll(p[1],p[2]).negate()]);
+const UU=ll(51.8335,107.5841).negate();
+const caps=[[0,2.25,'Dig straight through the Earth\nfrom Moscow'],[2.25,4,'You’d come out in China, right?'],[4,6.8,'Nope. The middle\nof the Pacific Ocean!'],[6.8,10.35,'From Tashkent, Astana, Novosibirsk —\nalso just water'],[10.35,13.85,'But from Ulan-Ude you’d hit land.\nIn Chile!'],[13.85,16.8,'Where would YOU come out?\nComment your city']];
+window.draw=t=>{
+ let i=0;while(i<K.length-2&&t>=K[i+1][0])i++;const a=K[i],b=K[i+1],k=sm(t,a[0],b[0]);
+ const dir=slerp(a[1],b[1],k).normalize();let d=a[3]+(b[3]-a[3])*k;
+ cam.position.copy(dir).multiplyScalar(d);cam.up.copy(slerp(a[2],b[2],k));cam.lookAt(0,0,0);
+ // shift the globe slightly up, over the captions
+ cam.setViewOffset(W,H,0,15,W,H);cam.updateMatrixWorld();cam.updateProjectionMatrix();
+ const open=sm(t,.1,1)*(1-sm(t,4.25,5.1));const cc=1.02-1.02*open;plane.constant=cc;disc.visible=cc<.998;{const r=Math.sqrt(Math.max(0,1-cc*cc));disc.position.copy(n).multiplyScalar(cc);disc.scale.setScalar(Math.max(r,.001));disc.material.uniforms.c.value=cc;disc.material.uniforms.s.value=r;}
+ sun.position.copy(dir).add(new T.Vector3().crossVectors(cam.up,dir).normalize().multiplyScalar(-.9)).addScaledVector(cam.up,.6);
+ R.render(S,cam);g.globalAlpha=1;g.drawImage(R.domElement,0,0);
+ // tunnel
+ const dg=cl((t-.95)/3.1),q=1-2*dg;
+ if(t>.8&&t<4.5){const P0=PR(M.clone().addScaledVector(n,.004)),P1=PR(M.clone().multiplyScalar(q).addScaledVector(n,.004));g.save();g.globalAlpha=sm(t,.8,1)*(1-sm(t,4.25,4.5));
+  g.lineCap='round';g.globalCompositeOperation='lighter';[[46,'rgba(120,200,255,.16)'],[22,'rgba(150,220,255,.45)'],[9,'#fff']].forEach(([w,c])=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(...P0);g.lineTo(...P1);g.stroke()});
+  glow(P1[0],P1[1],95+12*Math.sin(t*40),'#8fdcff');g.restore();
+  if(!CLEAN&&t>1.1&&t<4.15)label(g,Math.round(dg*12742).toLocaleString('ru-RU')+' км',P1[0]+70,P1[1],{s:58,w:800,al:'left'});}
+ if(t<1){const p=PR(M);glow(p[0],p[1],70+30*Math.sin(t*20),'#8fdcff',vis(M)?1:0)}
+ if(!CLEAN){
+ if(vis(M)&&t<4.2){const p=PR(M);label(g,'Москва',p[0],p[1]-64,{s:54,w:800,a:cl((4.2-t)/.2)})}
+ if(t>3.25&&t<4.55){const p=PR(M.clone().negate());const al=win(t,3.25,4.55,.15);label(g,'Китай?',p[0]-230,p[1]-150,{s:64,w:800,a:al,c:GOLD});const k=out3((t-4.05)/.18);if(k>0){g.save();g.globalAlpha=al;g.strokeStyle='#ff4d4d';g.lineWidth=12;g.lineCap='round';g.beginPath();g.moveTo(p[0]-350,p[1]-140);g.lineTo(p[0]-350+240*k,p[1]-162);g.stroke();g.restore()}}}
+ // Moscow exit
+ const Mx=M.clone().negate();if(t>4.3&&t<14.6&&vis(Mx)){g.save();g.globalAlpha=win(t,4.3,t<7?99:14.6,.3)*(t>6.9?1-.5*sm(t,6.9,7.5):1);rip(Mx,t,'#9fe3ff');const p=PR(Mx);glow(p[0],p[1],40,'#8fdcff');
+  if(!CLEAN&&t>5.0)label(g,'Москва',p[0],p[1]-62,{s:t<6.9?58:40,w:800,a:cl((t-5)/.2)*(t>10.4?cl((10.8-t)/.3):1)});
+  if(!CLEAN&&t<6.9)label(g,'Тихий океан',p[0],p[1]+84,{s:54,w:500,c:'#bfe6ff',a:win(t,5.2,6.9)});g.restore()}
+ // mirrored countries
+ const gh=win(t,6.6,15.2,.7);if(gh>0){ghost.forEach(([rs,c],j)=>{g.save();g.beginPath();rs.forEach(path);g.strokeStyle=c;g.lineJoin='round';g.globalAlpha=gh*(j?.95:.55);g.lineWidth=j?4:2.5;g.setLineDash(j?[]:[10,8]);g.stroke();g.restore()})}
+ pts.forEach(([nm,,,ta,c,sd,v])=>{if(t<ta||t>14.6||!vis(v))return;const k=out3((t-ta)/.25),p=PR(v),f=(t>10.5?cl((10.9-t)/.4):1);g.save();g.globalAlpha=k*Math.max(f,.45);rip(v,t,c,.12);glow(p[0],p[1],46*k,c);g.restore();
+  if(!CLEAN)label(g,nm,p[0]+(sd>0?34:-34),p[1],{s:46,w:700,al:sd>0?'left':'right',a:k*f})});
+ if(!CLEAN&&t>9.2&&t<10.6)label(g,'везде вода',540,560,{s:72,w:800,c:'#bfe6ff',a:win(t,9.4,10.6)});if(!CLEAN&&t>7&&t<10.6)label(g,'контуры стран — с обратной стороны Земли',540,480,{s:38,w:500,a:win(t,7.1,10.6)});
+ // Chile
+ const ch=win(t,10.7,15,.5);if(ch>0){g.save();g.globalAlpha=ch;g.beginPath();land.slice(0).forEach(path);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2.5;g.stroke();
+  if(vis(UU)){const k=out3((t-11)/.3);g.globalAlpha=ch*k;rip(UU,t,'#7dffa8',.1);const p=PR(UU);glow(p[0],p[1],60*k,'#3dff85');if(!CLEAN){label(g,'Улан-Удэ',p[0]-36,p[1]-46,{s:58,w:800,al:'right',a:win(t,11,14.3)});label(g,'Чили',p[0]-36,p[1]+34,{s:84,w:800,c:'#7dffa8',al:'right',a:win(t,13.05,14.3,.15)})}}g.restore()}
+ if(!CLEAN&&t>14)label(g,'А твой город?',540,300,{s:88,w:800,c:GOLD,a:win(t,14,16.75,.25)});
+ plate(g,'Куда выйдешь, если\nпрокопать Землю?',t,0,2.6,225);
+ caption(g,caps,t);
+};
+await document.fonts.load('800 40px "Inter Display"','Прокопай');window.ready=true;
+</script>
