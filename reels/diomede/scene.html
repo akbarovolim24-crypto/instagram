@@ -1,0 +1,58 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#000}canvas{display:block}</style>
+<canvas id="c" width="1080" height="1920"></canvas><script src="/_engine/common.js"></script>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three';
+window.DUR=22.6;const g=document.getElementById('c').getContext('2d');
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H);R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.25;
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;
+const S=new T.Scene(),cam=new T.PerspectiveCamera(46,W/H,.05,200);S.fog=new T.FogExp2(0xb9c3d6,.02);
+const V=(x,y,z)=>new T.Vector3(x,y,z);
+// grid: 750 x 725 samples, 15.68 m step; crop origin = tile pixel (300,600); date line lon -168.9769
+const nx=750,nz=725,st=.0156788,X0=(300-1238.1)*.0078394,Z0=(600-1463)*.0078394,EX=1.45;
+const buf=new Int16Array(await(await fetch('terrain.bin')).arrayBuffer());
+const G=new T.PlaneGeometry(1,1,nx-1,nz-1),p=G.attributes.position;
+const ht=(x,z)=>{const i=Math.round((x-X0)/st),j=Math.round((z-Z0)/st);return i<0||j<0||i>=nx||j>=nz?0:Math.max(0,buf[j*nx+i]/1000*EX)};
+for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)p.setXYZ(j*nx+i,X0+i*st,buf[j*nx+i]/1000*EX,Z0+j*st);G.computeVertexNormals();
+const TL=new T.TextureLoader();const lt=await TL.loadAsync('land.jpg');lt.colorSpace=T.SRGBColorSpace;lt.anisotropy=8;
+const land=new T.Mesh(G,new T.MeshStandardMaterial({map:lt,roughness:.95}));land.castShadow=land.receiveShadow=true;S.add(land);
+const it=await TL.loadAsync('ice.jpg');it.colorSpace=T.SRGBColorSpace;it.wrapS=it.wrapT=T.RepeatWrapping;it.repeat.set(16,16);it.anisotropy=16;
+const ice=new T.Mesh(new T.PlaneGeometry(160,160),new T.MeshStandardMaterial({map:it,roughness:.7}));ice.rotation.x=-Math.PI/2;ice.receiveShadow=true;S.add(ice);
+const sunD=V(.82,.24,.55).normalize();const sun=new T.DirectionalLight(0xffc08a,5);sun.position.copy(sunD).multiplyScalar(25);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-11,near:1,far:60});sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;S.add(sun);
+S.add(new T.HemisphereLight(0x86b0ea,0x46587a,1.9));
+S.add(new T.Mesh(new T.SphereGeometry(150,48,32),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{s:{value:sunD}},vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec3 v;uniform vec3 s;void main(){vec3 d=normalize(v);float h=clamp(d.y*2.2,0.,1.);vec3 c=mix(vec3(.585,.625,.715),vec3(.16,.30,.55),pow(h,.55));float a=max(dot(d,s),0.);c+=vec3(1.,.55,.25)*(pow(a,5.)*.45+pow(a,70.)*.9);gl_FragColor=vec4(c,1.);}'})));
+// date line curtain
+const cu=new T.Mesh(new T.PlaneGeometry(40,1.5),new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,uniforms:{k:{value:0},t:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec2 u;uniform float k,t;void main(){float on=step(1.-u.x,k);float y=u.y;float w=.75+.25*sin(u.x*160.+t*5.)*sin(u.x*57.-t*3.);float a=on*(exp(-y*26.)*1.3+.42*w*pow(1.-y,1.6));gl_FragColor=vec4(vec3(1.,.72,.25)*a,1.);}'}));
+cu.rotation.y=Math.PI/2;cu.position.y=.755;S.add(cu);
+const strip=new T.Mesh(new T.PlaneGeometry(40,.5),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:cu.material.uniforms,vertexShader:cu.material.vertexShader,fragmentShader:'varying vec2 u;uniform float k,t;void main(){float y=abs(u.y-.5)*2.;float a=step(1.-u.x,k)*(exp(-y*9.)*1.6+.35*pow(1.-y,2.));gl_FragColor=vec4(vec3(1.,.62,.15)*a,1.);}'}));strip.rotation.set(-Math.PI/2,0,Math.PI/2);strip.position.y=.02;S.add(strip);
+// closest shores of the two islands
+const shore=(()=>{const A=[],B=[];for(let j=2;j<nz-2;j+=2)for(let i=2;i<nx-2;i+=2){const o=j*nx+i;if(buf[o]>4&&(buf[o+2]<=4||buf[o-2]<=4||buf[o+2*nx]<=4||buf[o-2*nx]<=4))(X0+i*st<0?A:B).push([X0+i*st,Z0+j*st])}let m=[1e9];for(const a of A)for(const b of B){const d=(a[0]-b[0])**2+(a[1]-b[1])**2;if(d<m[0])m=[d,a,b]}window.gap=Math.sqrt(m[0]);return m})();
+const K=[[0,V(-8.6,1.75,-1.5),V(2.3,.2,.55)],[2.7,V(-6.0,1.5,-.75),V(2.3,.2,.6)],[3.4,V(-3.4,3.0,5.2),V(-2.4,.2,-.6)],[4.4,V(-.6,2.7,7.2),V(-3.9,.2,-1.6)],[6.9,V(.6,2.5,6.4),V(-3.7,.2,-1.9)],[8.0,V(.1,3.3,10.2),V(-.35,.1,.9)],[9.3,V(.5,3.0,9.4),V(-.2,.1,.9)],[11,V(.5,1.05,4.1),V(2.15,.3,.5)],[13.6,V(3.7,1.2,4.2),V(2.15,.3,.5)],[15.2,V(-.9,6.4,18.2),V(-.65,0,.2)],[21.6,V(.9,6.0,17.4),V(-.65,0,.2)],[22.6,V(-8.6,1.75,-1.5),V(2.3,.2,.55)]];
+const PR=v=>{const q=v.clone().project(cam);return[(q.x+1)*W/2,(1-q.y)*H/2,q.z<1]};
+const caps=[[0,2.6,'From this island\nyou can see yesterday'],[2.6,7,'Big Diomede, Russia.\nIt’s Sunday, noon'],[7,12.1,'Just 4 km away is\nLittle Diomede, USA'],[12.1,13.9,'And there it’s\nstill Saturday'],[13.9,16.55,'Between them runs the\nInternational Date Line'],[16.55,19.1,'In winter the gap is 21 hours'],[19.1,22.6,'Where would you go:\nyesterday or tomorrow?']];
+function card(x,y,day,time,c,a,s=1){if(a<=0)return;g.save();g.globalAlpha=a;g.translate(x,y);g.scale(s,s);g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=30;g.fillStyle='rgba(8,16,32,.86)';g.beginPath();g.roundRect(-215,-112,430,224,18);g.fill();g.shadowBlur=0;g.fillStyle=c;g.fillRect(-215,-60,8,120);
+ g.textAlign='center';g.textBaseline='middle';g.fillStyle=c;g.font=font(46,700);g.fillText(day,4,-62);g.fillStyle='#fff';g.font=font(112,800);g.fillText(time,4,30);g.restore()}
+const pin=(v,a,l1,l2,dy=150)=>{const q=PR(v);if(!q[2]||a<=0)return;g.save();g.globalAlpha=a;g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=3;g.beginPath();g.moveTo(q[0],q[1]);g.lineTo(q[0],q[1]-dy+55);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(q[0],q[1],8,0,7);g.fill();g.restore();label(g,l1,q[0],q[1]-dy-26,{s:52,w:800,a});label(g,l2,q[0],q[1]-dy+28,{s:42,w:500,a,c:'#d6e4f7'})};
+const BIG=V(-4.29,0,-2.2),LIT=V(2.05,0,.69);BIG.y=ht(BIG.x,BIG.z);LIT.y=ht(LIT.x,LIT.z);
+window.draw=t=>{let i=0;while(i<K.length-2&&t>=K[i+1][0])i++;const a=K[i],b=K[i+1],k=i==0?(t-a[0])/(b[0]-a[0])*.999:sm(t,a[0],b[0]);
+ cam.position.lerpVectors(a[1],b[1],k);const lk=a[2].clone().lerp(b[2],k);if(cam.position.y<5)cam.position.y=Math.max(cam.position.y,ht(cam.position.x,cam.position.z)+.35);cam.lookAt(lk);cam.updateMatrixWorld();
+ cu.material.uniforms.k.value=sm(t,14,15.6)*(1-sm(t,21.6,22));cu.material.uniforms.t.value=t;
+ R.render(S,cam);g.globalAlpha=1;g.drawImage(R.domElement,0,0);
+ let v=g.createLinearGradient(0,0,0,600);v.addColorStop(0,'rgba(5,12,28,.55)');v.addColorStop(1,'rgba(5,12,28,0)');g.fillStyle=v;g.fillRect(0,0,W,600);v=g.createLinearGradient(0,1250,0,H);v.addColorStop(0,'rgba(5,12,28,0)');v.addColorStop(1,'rgba(5,12,28,.6)');g.fillStyle=v;g.fillRect(0,1250,W,670);
+ if(CLEAN)return;
+ const yb='#8fc4ff',td=GOLD;
+ pin(BIG,win(t,3.3,7),'о. Ратманова','Россия');card(540,370,'воскресенье','12:00',td,win(t,5.1,7.1));
+ // distance across the ice
+ if(t>7.3&&t<10.4){const al=win(t,7.4,10.3),f=sm(t,7.6,9.2);const A=V(shore[1][0],.04,shore[1][1]),B=V(shore[2][0],.04,shore[2][1]);const P=PR(A),Q=PR(A.clone().lerp(B,f));g.save();g.globalAlpha=al;g.strokeStyle='#fff';g.lineWidth=8;g.shadowColor='#001';g.shadowBlur=12;g.setLineDash([20,12]);g.beginPath();g.moveTo(P[0],P[1]);g.lineTo(Q[0],Q[1]);g.stroke();g.restore();label(g,(3.8*f).toFixed(1).replace('.',',')+' км',540,370,{s:150,w:900,a:al})}
+ pin(LIT,win(t,10.1,13.9),'о. Крузенштерна','США',120);card(540,370,'суббота','15:00',yb,win(t,12.3,13.95));
+ if(t>14.2&&t<19.15)label(g,'линия перемены дат',540,640,{s:54,w:700,c:GOLD,a:win(t,14.9,19.1)});
+ const al=win(t,14.9,21.7);if(al>0){const L=PR(BIG),Q=PR(LIT);const m=Math.floor((t-14)*2.2),z=x=>String(x%60).padStart(2,'0');
+  card(285,420,'воскресенье','12:'+z(m),td,al,.94);card(795,420,'суббота','15:'+z(m),yb,al,.94);
+  if(t<19.15){label(g,'Россия',L[0],L[1]-54,{s:44,w:700,a:al});label(g,'США',Q[0],Q[1]-54,{s:44,w:700,a:al})}}
+ if(t>17.6&&t<19.15)label(g,'21 час',540,1330,{s:130,w:900,a:win(t,17.7,19.1)});
+ if(t>19.2){const x=win(t,20.6,21.95,.15),L=PR(V(-3.6,.2,0)),Q=PR(LIT);label(g,'вчера?',Math.min(880,Q[0]+40),Q[1]-70,{s:72,w:900,c:yb,a:x});label(g,'завтра?',Math.max(210,L[0]),L[1]-70,{s:72,w:900,c:td,a:win(t,21.15,21.95,.12)})}
+ plate(g,'С этого острова видно\nвчерашний день',t,0,2.65,300);caption(g,caps,t)};
+await document.fonts.load('800 40px "Inter Display"','Остров');window.ready=true;
+</script>

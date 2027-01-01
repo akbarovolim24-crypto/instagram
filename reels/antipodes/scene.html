@@ -21,10 +21,10 @@ const atm=new T.Mesh(new T.SphereGeometry(1.14,96,64),new T.ShaderMaterial({tran
 // cross-section: inner core 1221 km, outer core 3480 km
 const sc=document.createElement('canvas');sc.width=sc.height=1400;{const q=sc.getContext('2d'),r=700;const G=q.createRadialGradient(r,r,0,r,r,r);
  [[0,'#fffbe0'],[.185,'#ffe89a'],[.195,'#ffc04a'],[.535,'#f07a1c'],[.55,'#b5341a'],[.85,'#6d1d18'],[.955,'#4b1715'],[.975,'#2b1512'],[1,'#3b2a20']].forEach(s=>G.addColorStop(...s));
- q.fillStyle=G;q.beginPath();q.arc(r,r,r,0,7);q.fill();let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
- for(let i=0;i<5000;i++){const a=rnd()*6.283,d=Math.sqrt(rnd())*r*.97;q.fillStyle=rnd()>.5?'rgba(255,220,150,.05)':'rgba(40,0,0,.07)';q.beginPath();q.arc(r+d*Math.cos(a),r+d*Math.sin(a),4+rnd()*26,0,7);q.fill();}}
+ q.fillStyle=G;q.beginPath();q.arc(r,r,r,0,7);q.fill();}
+const sp=document.createElement('canvas');sp.width=sp.height=1024;{const q=sp.getContext('2d');q.fillStyle='#808080';q.fillRect(0,0,1024,1024);let s=9;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<5200;i++){q.fillStyle=rnd()>.5?'rgba(255,255,255,.06)':'rgba(0,0,0,.07)';q.beginPath();q.arc(rnd()*1024,rnd()*1024,2+rnd()*20,0,7);q.fill()}}const spt=new T.CanvasTexture(sp);
 const sct=new T.CanvasTexture(sc);sct.colorSpace=T.SRGBColorSpace;sct.anisotropy=8;
-const disc=new T.Mesh(new T.CircleGeometry(.999,160),new T.ShaderMaterial({uniforms:{m:{value:sct},c:{value:0},s:{value:1}},vertexShader:'varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D m;uniform float c,s;varying vec2 v;void main(){float r=sqrt(c*c+dot(v,v)*s*s);vec2 d=normalize(v+1e-6);gl_FragColor=texture2D(m,.5+.499*d*r);\n#include <colorspace_fragment>\n}'}));disc.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),n);S.add(disc);
+const disc=new T.Mesh(new T.CircleGeometry(.999,160),new T.ShaderMaterial({uniforms:{m:{value:sct},q:{value:spt},c:{value:0},s:{value:1}},vertexShader:'varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D m,q;uniform float c,s;varying vec2 v;void main(){float r=sqrt(c*c+dot(v,v)*s*s);vec2 d=normalize(v+1e-6);gl_FragColor=texture2D(m,.5+.499*d*r);gl_FragColor.rgb*=.55+.9*texture2D(q,.5+.499*v*s).r;\n#include <colorspace_fragment>\n}'}));disc.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),n);S.add(disc);
 {const p=[],c=[];let s=11;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<2600;i++){const u=rnd()*2-1,a=rnd()*6.283,k=Math.sqrt(1-u*u),b=.25+.75*rnd()**4;p.push(40*k*Math.cos(a),40*u,40*k*Math.sin(a));c.push(b,b,b*1.05)}
  const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(p,3));G.setAttribute('color',new T.Float32BufferAttribute(c,3));S.add(new T.Points(G,new T.PointsMaterial({size:2.6,sizeAttenuation:false,vertexColors:true})))}
 const w1=await(await fetch('/node_modules/world-atlas/countries-110m.json')).json();
@@ -63,7 +63,7 @@ window.draw=t=>{
  if(t<1){const p=PR(M);glow(p[0],p[1],70+30*Math.sin(t*20),'#8fdcff',vis(M)?1:0)}
  if(!CLEAN){
  if(vis(M)&&t<4.2){const p=PR(M);label(g,'Москва',p[0],p[1]-64,{s:54,w:800,a:cl((4.2-t)/.2)})}
- if(t>3.25&&t<4.55){const p=PR(M.clone().negate());const al=win(t,3.25,4.55,.15);label(g,'Китай?',p[0]-190,p[1]-20,{s:64,w:800,a:al,c:GOLD});const k=out3((t-4.05)/.18);if(k>0){g.save();g.globalAlpha=al;g.strokeStyle='#ff4d4d';g.lineWidth=12;g.lineCap='round';g.beginPath();g.moveTo(p[0]-310,p[1]-10);g.lineTo(p[0]-310+240*k,p[1]-32);g.stroke();g.restore()}}}
+ if(t>3.25&&t<4.55){const p=PR(M.clone().negate());const al=win(t,3.25,4.55,.15);label(g,'Китай?',p[0]-230,p[1]-150,{s:64,w:800,a:al,c:GOLD});const k=out3((t-4.05)/.18);if(k>0){g.save();g.globalAlpha=al;g.strokeStyle='#ff4d4d';g.lineWidth=12;g.lineCap='round';g.beginPath();g.moveTo(p[0]-350,p[1]-140);g.lineTo(p[0]-350+240*k,p[1]-162);g.stroke();g.restore()}}}
  // Moscow exit
  const Mx=M.clone().negate();if(t>4.3&&t<14.6&&vis(Mx)){g.save();g.globalAlpha=win(t,4.3,t<7?99:14.6,.3)*(t>6.9?1-.5*sm(t,6.9,7.5):1);rip(Mx,t,'#9fe3ff');const p=PR(Mx);glow(p[0],p[1],40,'#8fdcff');
   if(!CLEAN&&t>5.0)label(g,'Москва',p[0],p[1]-62,{s:t<6.9?58:40,w:800,a:cl((t-5)/.2)*(t>10.4?cl((10.8-t)/.3):1)});

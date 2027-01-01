@@ -1,0 +1,63 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#000}canvas{display:block}</style>
+<canvas id="c" width="1080" height="1920"></canvas><script src="/_engine/common.js"></script>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three';
+window.DUR=26;const g=document.getElementById('c').getContext('2d'),V=(x,y,z)=>new T.Vector3(x,y,z);
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H);R.setClearColor(0x04070b);
+const S=new T.Scene(),cam=new T.PerspectiveCamera(42,W/H,1,9000);S.fog=new T.FogExp2(0x04070b,.00062);
+let sd=77;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=0;i<9;i++)rnd();
+// pitch 68 x 105 m, drawn to scale
+const c=document.createElement('canvas'),P=14;c.width=88*P;c.height=125*P;{const q=c.getContext('2d');q.fillStyle='#16241b';q.fillRect(0,0,c.width,c.height);q.translate(10*P,10*P);
+ for(let i=0;i<15;i++){q.fillStyle=i%2?'#1d3326':'#234030';q.fillRect(-4*P,i*7*P,76*P,7*P)}for(let i=0;i<60000;i++){q.fillStyle=rnd()>.5?'rgba(190,230,200,.045)':'rgba(0,0,0,.09)';q.fillRect((rnd()*76-4)*P,rnd()*105*P,2,5)}
+ q.strokeStyle='rgba(235,240,236,.82)';q.fillStyle='rgba(235,240,236,.82)';q.lineWidth=.2*P;const r=(x,y,w,h)=>q.strokeRect(x*P,y*P,w*P,h*P),a=(x,y,r,s,e)=>{q.beginPath();q.arc(x*P,y*P,r*P,s,e);q.stroke()};
+ r(0,0,68,105);q.beginPath();q.moveTo(0,52.5*P);q.lineTo(68*P,52.5*P);q.stroke();a(34,52.5,9.15,0,7);r(13.84,0,40.32,16.5);r(13.84,88.5,40.32,16.5);r(24.84,0,18.32,5.5);r(24.84,99.5,18.32,5.5);
+ const th=Math.acos(5.5/9.15);a(34,11,9.15,Math.PI/2-th,Math.PI/2+th);a(34,94,9.15,-Math.PI/2-th,-Math.PI/2+th);[[34,52.5],[34,11],[34,94]].forEach(([x,y])=>{q.beginPath();q.arc(x*P,y*P,.25*P,0,7);q.fill()});
+ q.setTransform(1,0,0,1,0,0);const L=q.createRadialGradient(c.width/2,c.height/2,c.width*.1,c.width/2,c.height/2,c.height*.62);L.addColorStop(0,'rgba(0,0,0,0)');L.addColorStop(1,'rgba(2,5,8,.82)');q.fillStyle=L;q.fillRect(0,0,c.width,c.height)}
+const pt=new T.CanvasTexture(c);pt.colorSpace=T.SRGBColorSpace;pt.anisotropy=16;const pg=new T.PlaneGeometry(88,125),pm=new T.MeshBasicMaterial({map:pt});
+// stands: tiers of seats as points
+const seat=[],sc=[];for(let i=0;i<9000;i++){const k=rnd(),e=Math.floor(rnd()*22),a=rnd()*Math.PI*2,n=5,ca=Math.cos(a),sa=Math.sin(a),q=Math.pow(Math.pow(Math.abs(ca),n)+Math.pow(Math.abs(sa),n),-1/n);const rx=50+e*1.7,rz=69+e*1.7;seat.push(rx*ca*q,2+e*1.05+(e>10?4:0),rz*sa*q);const b=.10+.30*k*k;sc.push(b*.85,b*.95,b*1.1)}
+const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(seat,3));sg.setAttribute('color',new T.Float32BufferAttribute(sc,3));const sm0=new T.PointsMaterial({size:1.1,vertexColors:true});
+const GX=215,GZ=196,cells=[];for(let r=0;r<8;r++)for(let q=0;q<4;q++)cells.push([(q-1)*GX,(r-4)*GZ]);// main stadium = cell with 0,0
+cells.forEach(([x,z])=>{const m=new T.Mesh(pg,pm);m.rotation.x=-Math.PI/2;m.position.set(x,0,z);S.add(m);const s=new T.Points(sg,sm0);s.position.set(x,0,z);S.add(s)});
+// 23 players; evenly spread over the pitch
+const spread=(n,seed)=>{let s=seed;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<9;i++)r();const o=[];let m=13;while(o.length<n){let ok=0;for(let t=0;t<60&&!ok;t++){const x=(r()-.5)*58,z=(r()-.5)*94;if(o.every(q=>Math.hypot(q[0]-x,q[1]-z)>m)){o.push([x,z]);ok=1}}if(!ok)m*=.92}return o};
+const sq=spread(23,501),more=spread(70,907).slice(0,47);const gold=[4,15];
+// choose two far-apart, clearly visible players as the matching pair
+{let b=[0];for(let i=0;i<23;i++)for(let j=i+1;j<23;j++){const A=sq[i],B=sq[j];if(Math.abs(A[1])<26&&Math.abs(B[1])<26&&Math.abs(A[0])<22&&Math.abs(B[0])<22){const d=Math.hypot(A[0]-B[0],A[1]-B[1]);if(d>b[0])b=[d,i,j]}}gold[0]=b[1];gold[1]=b[2]}
+const pairs=[];for(let i=0;i<23;i++)for(let j=i+1;j<23;j++)pairs.push([i,j,rnd()]);pairs.sort((a,b)=>a[2]-b[2]);
+const order=cells.map((_,i)=>[i,rnd()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);const main=cells.findIndex(c=>!c[0]&&!c[1]);const hit=[main,...order.filter(i=>i!=main).slice(0,15)];
+const prob=n=>{let p=1;for(let i=0;i<n;i++)p*=(365-i)/365;return 1-p};
+const K=[[0,V(30,20,82),V(-4,0,4)],[4.5,V(6,112,98),V(0,0,8)],[6.9,V(107,4150,1000),V(107,0,-150)],[10.4,V(107,3980,960),V(107,0,-150)],[13.1,V(0,285,40),V(0,0,-3)],[19,V(0,272,34),V(0,0,-3)],[22.1,V(0,262,50),V(0,0,-3)],[24.6,V(-28,60,92),V(-2,0,4)],[26,V(30,20,82),V(-4,0,4)]];
+const PR=(x,z,y=1)=>{const q=V(x,y,z).project(cam);return[(q.x+1)*W/2,(1-q.y)*H/2,q.z<1]};
+const spr={};function dot(x,y,r,c,a=1){const k=c;if(!spr[k]){const s=document.createElement('canvas');s.width=s.height=128;const q=s.getContext('2d'),G=q.createRadialGradient(64,64,0,64,64,64);G.addColorStop(0,c);G.addColorStop(.26,c);G.addColorStop(.32,c+'55');G.addColorStop(1,c+'00');q.fillStyle=G;q.fillRect(0,0,128,128);spr[k]=s}g.save();g.globalAlpha*=a;g.drawImage(spr[k],x-r,y-r,2*r,2*r);g.restore()}
+const WH='#eef2f4',GD='#E8B04A';
+const caps=[[0,4.75,'In every second World Cup squad,\ntwo players shared a birthday'],[4.75,8.1,'2014: 32 teams'],[8.1,10.15,'Matches in 16 of them'],[10.15,13.05,'Coincidence? No. Maths'],[13.05,16.45,'23 players make 253 pairs'],[16.45,19.05,'So the odds of a match\nare already above half'],[19.05,22.1,'With 70 people —\nnearly 100 percent'],[22.1,26,'Send it to a chat with more than\n23 people. And check']];
+function num(s,sub,t,a,b,col=WHITE){const al=win(t,a,b,.15);if(al<=0)return;label(g,s,540,345,{s:220,w:800,c:col,a:al});label(g,sub,540,486,{s:50,w:500,a:al,c:'#c9d3da'})}
+window.draw=t=>{let i=0;while(i<K.length-2&&t>=K[i+1][0])i++;const a=K[i],b=K[i+1],k=sm(t,a[0],b[0])*.8+.2*cl((t-a[0])/(b[0]-a[0]));
+ cam.position.lerpVectors(a[1],b[1],k);cam.lookAt(a[2].clone().lerp(b[2],k));cam.updateMatrixWorld();S.fog.density=cam.position.y>400?.00009:.0006+.0014*(1-cl(cam.position.y/150));R.render(S,cam);g.globalAlpha=1;g.drawImage(R.domElement,0,0);
+ let v=g.createLinearGradient(0,0,0,620);v.addColorStop(0,'rgba(3,6,10,.85)');v.addColorStop(1,'rgba(3,6,10,0)');g.fillStyle=v;g.fillRect(0,0,W,620);v=g.createLinearGradient(0,1280,0,H);v.addColorStop(0,'rgba(3,6,10,0)');v.addColorStop(1,'rgba(3,6,10,.85)');g.fillStyle=v;g.fillRect(0,1280,W,640);
+ const d=cam.position.distanceTo(V(0,0,0)),sz=cl(5200/d,3,54);
+ // players drift slightly, except when the network is drawn
+ const mv=1-sm(t,12.6,13.3)+sm(t,22.2,23.4);const pos=sq.map(([x,z],j)=>PR(x+mv*(4*Math.sin(t*.9+j*2.1)),z+mv*(5*Math.cos(t*.7+j*1.3))));
+ const G1=sm(t,2.9,3.4)*(1-sm(t,25,25.8));
+ const net=cl((t-13.3)/2.5),na=win(t,13.2,20.0,.5);
+ if(na>0){const n=Math.floor(net*253);g.save();for(let q=0;q<n;q++){const A=pos[pairs[q][0]],B=pos[pairs[q][1]],nw=cl(1-(n-q)/10)*(net<1?1:0);g.globalAlpha=na*(.20+.7*nw);g.strokeStyle='#dfe8ec';g.lineWidth=1.6+1.6*nw;g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.stroke()}g.restore()}
+ const A=pos[gold[0]],B=pos[gold[1]];const ln=Math.max(win(t,3.1,5.2,.3),win(t,16.6,22.1,.4));
+ if(ln>0){const k=t<6?sm(t,3.1,3.7):sm(t,16.6,17.3);g.save();g.globalAlpha=ln;g.strokeStyle=GD;g.lineWidth=6;g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(A[0]+(B[0]-A[0])*k,A[1]+(B[1]-A[1])*k);g.stroke();g.restore();
+  if(!CLEAN&&t<6)label(g,'один день рождения',cl((A[0]+B[0])/2,320,760),(A[1]+B[1])/2-46,{s:50,w:700,c:GD,a:ln*sm(t,3.5,3.9)})}
+ pos.forEach((p,j)=>{if(!p[2])return;const au=gold.includes(j);dot(p[0],p[1],sz*(au?1+.25*G1:1),WH,1-(au?G1:0));if(au&&G1>0)dot(p[0],p[1],sz*(1+.35*G1),GD,G1)});
+ // 70 people
+ if(t>19.2&&t<23){more.forEach(([x,z],j)=>{const k=cl((t-19.3-j*.028)/.25)*cl((22.6-t)/.5);if(k<=0)return;const p=PR(x,z);dot(p[0],p[1],sz*.9*(1.6-.6*k),[3,11,19,26,34,41].includes(j)&&t>20.9?GD:WH,k)})}
+ // 32 squads seen from above
+ const far=win(t,5.6,12,.5);if(far>0)cells.forEach(([x,z],q)=>{const h=hit.indexOf(q),on=h>=0?cl((t-8.15-h*.085)/.15):0;const p=[[-34,-52.5],[34,-52.5],[34,52.5],[-34,52.5]].map(([u,w])=>PR(x+u,z+w,0));g.save();g.globalAlpha=far*(on?on:.0);g.fillStyle=GD;g.beginPath();p.forEach((e,i)=>i?g.lineTo(e[0],e[1]):g.moveTo(e[0],e[1]));g.closePath();g.globalAlpha=far*on*.9;g.shadowColor=GD;g.shadowBlur=26;g.fill();g.shadowBlur=0;g.globalAlpha=far*(1-on)*.75*cl((t-5.8-q*.03)/.2);g.strokeStyle='#e9eff2';g.lineWidth=2.5;g.stroke();g.restore()});
+ if(CLEAN)return;
+ if(t<8.15)num(String(Math.floor(32*cl((t-5.3)/1.3))),(n=>n%10==1&&n!=11?'сборная':n%10>1&&n%10<5&&(n<10||n>20)?'сборные':'сборных')(Math.floor(32*cl((t-5.3)/1.3)))+' · 2014 год',t,5.2,8.12);else{const n=hit.filter((_,h)=>t>8.15+h*.085).length;num(String(n),'из 32 — с совпадением',t,8.13,10.3,n==16?GD:WHITE)}
+ if(t>10.3&&t<11.9)label(g,'Случайность?',540,360,{s:104,w:800,a:win(t,10.35,11.85)});
+ num(String(Math.floor(net*253)),net==1?'пары':'пар',t,13.1,16.6);
+ num('50,7 %','шанс при 23 людях',t,16.62,19.2,GD);
+ if(t>19.2){const n=23+Math.round(47*cl((t-19.3)/1.5));num((prob(n)*100).toFixed(1).replace('.',',')+' %',n==70?'при 70 людях':'людей: '+n,t,19.2,22.2,n==70?GD:WHITE)}
+ if(t>22.3){const al=win(t,22.35,25.9,.25);label(g,'В вашем чате\nбольше 23 человек?',540,370,{s:84,w:800,a:al})}
+ plate(g,'Один день рождения\nв каждой 2-й сборной. Как?',t,0,2.9,300);caption(g,caps,t)};
+await document.fonts.load('800 40px "Inter Display"','Один');window.ready=true;
+</script>
